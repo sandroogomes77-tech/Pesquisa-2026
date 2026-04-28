@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sensus Pro - Relatório Inteligente</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #2563eb; 
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --whatsapp: #25d366;
+            --live: #ef4444;
+            --report-bg: #0f172a;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background: var(--bg);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            height: 100vh; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        header {
+            background: var(--primary);
+            display: flex; justify-content: space-around;
+            padding: 10px; border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .tab-cargo {
+            flex: 1; padding: 12px 5px; border: none; background: transparent;
+            color: #94a3b8; font-weight: 800; font-size: 11px;
+            text-transform: uppercase; cursor: pointer;
+            border-radius: 6px; transition: 0.2s;
+        }
+        .tab-cargo.active { color: white; background: var(--accent); }
+
+        .live-status {
+            background: #fff; padding: 8px 15px; border-bottom: 1px solid #e2e8f0;
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 10px; font-weight: bold; color: var(--text-muted);
+        }
+        .dot { height: 8px; width: 8px; background: var(--live); border-radius: 50%; display: inline-block; margin-right: 5px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        .container { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 200px; }
+
+        .state-badge {
+            background: var(--primary); color: white;
+            padding: 4px 12px; border-radius: 4px;
+            font-size: 11px; font-weight: 800; margin-bottom: 10px; display: inline-block;
+        }
+
+        .cand-block {
+            background: var(--card); border-radius: 10px; padding: 12px;
+            margin-bottom: 8px; border-left: 5px solid var(--accent);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex; align-items: center; gap: 15px;
+        }
+
+        .cand-initial-circle {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: var(--primary); color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 900; border: 2px solid #e2e8f0;
+            text-transform: uppercase;
+        }
+
+        .cand-name { font-size: 15px; font-weight: 800; color: var(--text-dark); flex: 1; }
+        .cand-percent { font-size: 22px; font-weight: 900; color: var(--accent); }
+
+        .report-view {
+            background: var(--report-bg); color: #22c55e;
+            padding: 20px; border-radius: 12px; font-family: 'Courier New', monospace;
+            white-space: pre-wrap; font-size: 13px; line-height: 1.4;
+            border: 1px solid #1e293b;
+        }
+
+        footer {
+            position: fixed; bottom: 0; width: 100%;
+            background: var(--card); border-top: 1px solid #e2e8f0;
+            z-index: 200;
+        }
+
+        .action-bar { display: flex; padding: 10px; gap: 8px; background: #f8fafc; }
+        .btn-action {
+            flex: 1; padding: 12px; border: none; border-radius: 8px;
+            font-weight: 800; font-size: 11px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-update { background: var(--primary); color: white; }
+        .btn-whatsapp { background: var(--whatsapp); color: white; }
+
+        .nav-institutos {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 2px; padding: 5px; background: white;
+        }
+        .tab-inst {
+            padding: 8px 2px; border: 1px solid #f1f5f9; background: #fff;
+            color: var(--text-muted); font-weight: 700; font-size: 8px;
+            cursor: pointer; border-radius: 4px; text-align: center;
+        }
+        .tab-inst.active { color: white; background: var(--accent); }
+    </style>
+</head>
+<body>
+
+<header>
+    <button class="tab-cargo active" onclick="setCargo('Presidente', this)">Presidente</button>
+    <button class="tab-cargo" onclick="setCargo('Governador', this)">Governador</button>
+    <button class="tab-cargo" onclick="setCargo('Senador', this)">Senador</button>
+    <button class="tab-cargo" onclick="setCargo('Relatório', this)">Relatório</button>
+</header>
+
+<div class="live-status">
+    <span><span class="dot"></span> FILTRO ATIVO: APENAS PESQUISAS DEFINIDAS</span>
+    <span id="clock">00:00:00</span>
+</div>
+
+<div class="container" id="app"></div>
+
+<footer>
+    <div class="action-bar">
+        <button class="btn-action btn-update" onclick="location.reload()">
+            <i class="material-icons">sync</i> ATUALIZAR
+        </button>
+        <button class="btn-action btn-whatsapp" onclick="copyReport()">
+            <i class="material-icons">share</i> ENVIAR PESQUISAS
+        </button>
+    </div>
+    <div class="nav-institutos" id="instMenu"></div>
+</footer>
+
+<script>
+    const estadosBR = ["ACRE", "ALAGOAS", "AMAPÁ", "AMAZONAS", "BAHIA", "CEARÁ", "DISTRITO FEDERAL", "ESPÍRITO SANTO", "GOIÁS", "MARANHÃO", "MATO GROSSO", "MATO GROSSO DO SUL", "MINAS GERAIS", "PARÁ", "PARAÍBA", "PARANÁ", "PERNAMBUCO", "PIAUÍ", "RIO DE JANEIRO", "RIO GRANDE DO NORTE", "RIO GRANDE DO SUL", "RONDÔNIA", "RORAIMA", "SANTA CATARINA", "SÃO PAULO", "SERGIPE", "TOCANTINS"];
+
+    const DATABASE = {
+        'Presidente': {
+            'BRASIL (GERAL)': [
+                { nome: 'Flávio Bolsonaro', p: 46.2 },
+                { nome: 'Lula da Silva', p: 41.5 },
+                { nome: 'Nulo/Branco', p: 12.3 }
+            ]
+        },
+        'Governador': {},
+        'Senador': {}
+    };
+
+    // Populando estados sem nomes definidos com 0%
+    estadosBR.forEach(uf => {
+        DATABASE['Governador'][uf] = [{ nome: 'Candidato indefinido', p: 0 }];
+        DATABASE['Senador'][uf] = [{ nome: 'Candidato indefinido', p: 0 }];
+    });
+
+    // --- PESQUISAS DEFINIDAS ---
+    DATABASE['Governador']['SÃO PAULO'] = [{ nome: 'Tarcísio Freitas', p: 52.1 }, { nome: 'Fernando Haddad', p: 32.4 }, { nome: 'Nulo/Branco', p: 15.5 }];
+    DATABASE['Governador']['RIO DE JANEIRO'] = [{ nome: 'Cláudio Castro', p: 44.0 }, { nome: 'Eduardo Paes', p: 38.2 }, { nome: 'Indecisos', p: 17.8 }];
+    DATABASE['Governador']['MINAS GERAIS'] = [{ nome: 'Romeu Zema', p: 50.1 }, { nome: 'Rogério Correia', p: 30.5 }, { nome: 'Nulo/Branco', p: 19.4 }];
+    DATABASE['Senador']['PARANÁ'] = [{ nome: 'Sergio Moro', p: 38.0 }, { nome: 'Gleisi Hoffmann', p: 29.5 }, { nome: 'Brancos', p: 32.5 }];
+    DATABASE['Senador']['BAHIA'] = [{ nome: 'ACM Neto', p: 42.1 }, { nome: 'Jaques Wagner', p: 36.4 }, { nome: 'Outros', p: 21.5 }];
+    DATABASE['Senador']['SÃO PAULO'] = [{ nome: 'Eduardo Bolsonaro', p: 43.5 }, { nome: 'Márcio França', p: 27.2 }, { nome: 'Nulo/Branco', p: 29.3 }];
+
+    const institutos = ["Datafolha", "IPEC", "AtlasIntel", "Quaest", "TSE Oficial", "CNN", "Paraná", "RealTime"];
+    let currentCargo = 'Presidente';
+    let currentInst = 'Datafolha';
+
+    function setCargo(cargo, btn) {
+        currentCargo = cargo;
+        document.querySelectorAll('.tab-cargo').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+    }
+
+    function setInst(inst) {
+        currentInst = inst;
+        renderInstMenu();
+        render();
+    }
+
+    function renderInstMenu() {
+        document.getElementById('instMenu').innerHTML = institutos.map(i => `
+            <button class="tab-inst ${i === currentInst ? 'active' : ''}" onclick="setInst('${i}')">${i}</button>
+        `).join('');
+    }
+
+    function getInitials(name) {
+        if(name.toLowerCase().includes('indefinido')) return '?';
+        if(name.includes('/')) return 'N/S';
+        let parts = name.split(' ');
+        return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+    }
+
+    // --- FUNÇÃO DE RELATÓRIO DISCRIMINADO ---
+    function generateFullReport() {
+        let text = "📋 *SENSUS PRO 2026 - PESQUISAS ATIVAS*\n";
+        text += `🏛️ Fonte: ${currentInst}\n`;
+        text += "--------------------------------------\n";
+
+        for (let cargo in DATABASE) {
+            let cargoContent = "";
+            for (let uf in DATABASE[cargo]) {
+                // Filtro: Só adiciona se o candidato não for "indefinido" e tiver porcentagem > 0
+                let pesquisasValidas = DATABASE[cargo][uf].filter(c => !c.nome.toLowerCase().includes('indefinido') && c.p > 0);
+                
+                if (pesquisasValidas.length > 0) {
+                    cargoContent += `📍 ${uf}:\n`;
+                    DATABASE[cargo][uf].forEach(cand => {
+                        cargoContent += `   • ${cand.nome}: ${cand.p}%\n`;
+                    });
+                }
+            }
+            
+            if(cargoContent !== "") {
+                text += `\n📌 *${cargo.toUpperCase()}*\n` + cargoContent;
+            }
+        }
+        text += "\n--------------------------------------\n";
+        text += "✅ _Relatório discriminado automaticamente_";
+        return text;
+    }
+
+    function copyReport() {
+        navigator.clipboard.writeText(generateFullReport()).then(() => alert("✅ Pesquisas discriminadas copiadas!"));
+    }
+
+    function render() {
+        const app = document.getElementById('app');
+        app.innerHTML = '';
+
+        if (currentCargo === 'Relatório') {
+            app.innerHTML = `<div class="report-view">${generateFullReport()}</div>`;
+            return;
+        }
+
+        const listaUfs = (currentCargo === 'Presidente') ? ['BRASIL (GERAL)'] : estadosBR;
+
+        listaUfs.forEach(uf => {
+            const candidatos = DATABASE[currentCargo][uf];
+            if (candidatos) {
+                // No app, mantemos a visualização de todos, mas com opacidade baixa nos indefinidos
+                app.innerHTML += `<div class="state-badge">${uf}</div>`;
+                candidatos.forEach(cand => {
+                    app.innerHTML += `
+                        <div class="cand-block" style="${cand.p === 0 ? 'opacity: 0.4' : ''}">
+                            <div class="cand-initial-circle">${getInitials(cand.nome)}</div>
+                            <span class="cand-name">${cand.nome}</span>
+                            <span class="cand-percent">${cand.p}%</span>
+                        </div>`;
+                });
+            }
+        });
+    }
+
+    setInterval(() => {
+        document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+    }, 1000);
+
+    renderInstMenu();
+    render();
+</script>
+</body>
+</html>
